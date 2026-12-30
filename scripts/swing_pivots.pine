@@ -1,0 +1,30 @@
+//@version=6
+// Swing Pivots (K-bar)
+// What it does: marks a high as a pivot if it is the highest of K bars to the left
+// and K bars to the right (same for lows). Draws a short line from each pivot.
+// Pivots show up K bars late, because the right side must be complete.
+// Inputs:
+//   Bars each side (K): default 5
+//   Line length in bars: default 30
+// DISCLAIMER: Demo code for learning. Not financial advice. Not a profit claim.
+// Past chart signals do not predict future results. Use at your own risk.
+// Tested in PineTS (an open Pine runtime). Check in TradingView before use.
+// HOW TO ADD: open TradingView, open the Pine Editor (bottom panel), paste this
+// whole file, click "Add to chart". Open the gear icon to change the inputs.
+indicator("Swing Pivots (K-bar)", overlay = true, max_lines_count = 200)
+// Note: on exact flat ties (equal highs or lows) pivots may differ from other tools.
+
+// a high is a pivot if it is the highest of K bars left and K bars right.
+k = input.int(5, "Bars each side (K)", minval = 1)
+lineLen = input.int(30, "Line length in bars", minval = 1, maxval = 500)
+
+ph = ta.pivothigh(high, k, k)
+pl = ta.pivotlow(low, k, k)
+
+if not na(ph)
+    line.new(bar_index - k, ph, bar_index - k + lineLen, ph, color = color.red, width = 1)
+if not na(pl)
+    line.new(bar_index - k, pl, bar_index - k + lineLen, pl, color = color.green, width = 1)
+
+plotshape(not na(ph), "Pivot high", shape.triangledown, location.abovebar, color.red, offset = -k, size = size.tiny)
+plotshape(not na(pl), "Pivot low", shape.triangleup, location.belowbar, color.green, offset = -k, size = size.tiny)
