@@ -1,0 +1,36 @@
+//@version=6
+// Donchian Breakout + Alerts
+// What it does: draws the highest high and lowest low of the last N bars
+// (shifted one bar back) and marks closes beyond them with L and S labels.
+// Inputs:
+//   Channel length: bars in the channel (default 20)
+//   Signal on bar close only: wait for the bar to close (default on)
+// Alerts: add an alert, pick this script, choose "Breakout up" or "Breakout down".
+// DISCLAIMER: Demo code for learning. Not financial advice. Not a profit claim.
+// Past chart signals do not predict future results. Use at your own risk.
+// Tested in PineTS (an open Pine runtime). Check in TradingView before use.
+// HOW TO ADD: open TradingView, open the Pine Editor (bottom panel), paste this
+// whole file, click "Add to chart". Open the gear icon to change the inputs.
+indicator("Donchian Breakout + Alerts", overlay = true)
+
+len = input.int(20, "Channel length", minval = 2)
+confirmClose = input.bool(true, "Signal on bar close only")
+
+upper = ta.highest(high, len)[1]
+lower = ta.lowest(low, len)[1]
+
+plot(upper, "Upper", color.teal)
+plot(lower, "Lower", color.maroon)
+
+// Every close beyond the channel fires, not only the first one.
+// Several closes in a row above the upper line give several signals and alerts.
+longBreak  = close > upper
+shortBreak = close < lower
+longSig  = confirmClose ? longBreak and barstate.isconfirmed : longBreak
+shortSig = confirmClose ? shortBreak and barstate.isconfirmed : shortBreak
+
+plotshape(longSig, "Long", shape.labelup, location.belowbar, color.green, text = "L", textcolor = color.white)
+plotshape(shortSig, "Short", shape.labeldown, location.abovebar, color.red, text = "S", textcolor = color.white)
+
+alertcondition(longSig, "Breakout up", "Close above {{ticker}} {{interval}} channel high")
+alertcondition(shortSig, "Breakout down", "Close below {{ticker}} {{interval}} channel low")
