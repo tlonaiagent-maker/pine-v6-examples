@@ -1,0 +1,45 @@
+//@version=6
+// EMA Cross + ATR Stop (strategy, long only)
+// What it does: enters long when the fast EMA crosses above the slow EMA,
+// sets a fixed stop at ATR x multiplier below the signal close, and closes on a cross down.
+// Inputs:
+//   Fast EMA (default 20), Slow EMA (default 50)
+//   ATR length (default 14), Stop = ATR x (default 2.0)
+// Backtest settings: 10000 start capital, 10% of equity per trade, 0.05% commission.
+// Open the Strategy Tester tab to read the numbers. They are a demo only.
+// DISCLAIMER: Demo code for learning. Not financial advice. Not a profit claim.
+// Past chart signals do not predict future results. Use at your own risk.
+// Tested in PineTS (an open Pine runtime). Check in TradingView before use.
+// HOW TO ADD: open TradingView, open the Pine Editor (bottom panel), paste this
+// whole file, click "Add to chart". Open the gear icon to change the inputs.
+strategy("EMA Cross + ATR Stop", overlay = true, initial_capital = 10000,
+     default_qty_type = strategy.percent_of_equity, default_qty_value = 10,
+     commission_type = strategy.commission.percent, commission_value = 0.05)
+
+fastLen = input.int(20, "Fast EMA", minval = 1)
+slowLen = input.int(50, "Slow EMA", minval = 2)
+atrLen  = input.int(14, "ATR length", minval = 1)
+atrMult = input.float(2.0, "Stop = ATR x", minval = 0.1, step = 0.1)
+
+fast = ta.ema(close, fastLen)
+slow = ta.ema(close, slowLen)
+atr  = ta.atr(atrLen)
+
+plot(fast, "Fast", color.orange)
+plot(slow, "Slow", color.blue)
+
+// Stop is fixed at the ATR of the signal bar (the bar before the entry fill).
+// The entry fills at the next bar open, so we set the stop on the same bar as the signal.
+var float stopPrice = na
+longSignal = ta.crossover(fast, slow)
+if longSignal
+    stopPrice := close - atrMult * atr
+    strategy.entry("Long", strategy.long)
+    // Pending exit order: it is active from the entry fill, so the entry bar has a stop.
+    strategy.exit("Stop", "Long", stop = stopPrice)
+shortSignal = ta.crossunder(fast, slow)
+if shortSignal
+    strategy.close("Long", comment = "Cross down")
+// Keep the same fixed stop on later bars. It never moves while the trade is open.
+if strategy.position_size > 0
+    strategy.exit("Stop", "Long", stop = stopPrice)
